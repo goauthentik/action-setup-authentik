@@ -59,6 +59,11 @@ export async function configure(
     envFile.set("AUTHENTIK_TAG", inputs.version);
   }
 
+  for (const line of inputs.env) {
+    const { key, value } = parseEnvLine(line);
+    envFile.set(key, value);
+  }
+
   const resp = await fetch(COMPOSE_URL);
   if (!resp.ok) {
     throw new Error(`Failed to download docker-compose.yml from ${COMPOSE_URL}: ${resp.status}`);
@@ -75,4 +80,17 @@ export function splitImageReference(reference: string): { image: string; tag: st
   const index = reference.lastIndexOf(":");
 
   return { image: reference.slice(0, index), tag: reference.slice(index + 1) };
+}
+
+export function parseEnvLine(line: string): { key: string; value: string } {
+  const index = line.indexOf("=");
+  // The value may be a secret, so the message never includes it.
+  if (index === -1) {
+    throw new Error("env: every line must be KEY=VALUE");
+  }
+  const key = line.slice(0, index);
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+    throw new Error(`env: "${key}" is not a valid variable name`);
+  }
+  return { key, value: line.slice(index + 1) };
 }
