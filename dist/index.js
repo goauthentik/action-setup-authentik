@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import fs__default from 'node:fs';
 import * as path$1 from 'node:path';
-import { g as group, w as warning, a as getInput, b as getBooleanInput, c as getIDToken, s as setSecret, d as debug, i as isDebug, C as ComposeCommand, m as mkdirP, e as exec, f as which, h as info, H as HttpCodes, j as HttpClientError, k as HttpClient, B as BearerCredentialHandler, r as rmRF, l as error, n as setOutput, o as saveState, p as setFailed } from './dockerCompose-D6bavCDu.js';
+import { g as group, w as warning, a as getInput, b as getBooleanInput, c as getMultilineInput, d as getIDToken, s as setSecret, e as debug, i as isDebug, C as ComposeCommand, m as mkdirP, f as exec, h as which, j as info, H as HttpCodes, k as HttpClientError, l as HttpClient, B as BearerCredentialHandler, r as rmRF, n as error, o as setOutput, p as saveState, q as setFailed } from './dockerCompose-hnffZTPh.js';
 import * as crypto from 'node:crypto';
 import { createHmac } from 'node:crypto';
 import * as path$2 from 'path';
@@ -103,6 +103,7 @@ function getInputs() {
         wait: getBooleanInput("wait"),
         waitUrl: getInput("wait_url") || "http://localhost:9000/api/v3/root/config/",
         blueprintsPath: getInput("blueprints_path"),
+        env: getMultilineInput("env"),
         cache: getBooleanInput("cache"),
         enterpriseLicense: getBooleanInput("enterprise_license"),
         enterpriseLicenseUsersInternal: getInput("enterprise_license_users_internal") || "1",
@@ -246,6 +247,10 @@ async function configure(inputs, envFile, composeFilePath) {
     else if (inputs.version !== "stable") {
         envFile.set("AUTHENTIK_TAG", inputs.version);
     }
+    for (const line of inputs.env) {
+        const { key, value } = parseEnvLine(line);
+        envFile.set(key, value);
+    }
     const resp = await fetch(COMPOSE_URL);
     if (!resp.ok) {
         throw new Error(`Failed to download docker-compose.yml from ${COMPOSE_URL}: ${resp.status}`);
@@ -256,6 +261,18 @@ async function configure(inputs, envFile, composeFilePath) {
 /**
  * Split `image:tag` on the last colon, so a registry port stays part of the image.
  */
+function parseEnvLine(line) {
+    const index = line.indexOf("=");
+    const key = line.slice(0, index);
+    // The value may be a secret, so the message never includes it.
+    if (index === -1) {
+        throw new Error("env: every line must be KEY=VALUE");
+    }
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+        throw new Error(`env: "${key}" is not a valid variable name`);
+    }
+    return { key, value: line.slice(index + 1) };
+}
 function splitImageReference(reference) {
     const index = reference.lastIndexOf(":");
     return { image: reference.slice(0, index), tag: reference.slice(index + 1) };
