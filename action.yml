@@ -21,6 +21,10 @@ inputs:
     description: "Optional path to a folder containing blueprints, which are mounted into the authentik containers."
     required: false
     default: ""
+  env:
+    description: "Optional extra environment variables for the authentik containers, one `KEY=VALUE` per line. They are set after the action's own, so they can override them."
+    required: false
+    default: ""
   cache:
     description: "If set to true, cache the required container images using the GitHub Actions cache to speed up subsequent runs."
     required: false
