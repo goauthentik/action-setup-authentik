@@ -16,6 +16,7 @@ This action deploys a local authentik instance in Docker using compose.
 - `wait`: bool, if set to true the action will wait for authentik to be available (waits 600 seconds)
 - `sentry_env`: Optionally set an environment for sentry reports
 - `blueprints_path`: Optional path to a folder containing blueprints, which are mounted into the authentik containers.
+- `env`: Optional extra environment variables for the authentik containers, one `KEY=VALUE` per line, for example values that blueprints read with `!Env`. They are set after the action's own variables, so they can also override those (e.g. `AUTHENTIK_ERROR_REPORTING__ENABLED=false`).
 - `cache`: bool, if set to true the action caches the required container images using the GitHub Actions cache, to speed up subsequent runs. Defaults to `true`.
 - `enterprise_license`: bool, if set to true the action will automatically retrieve and install a dev enterprise license from the goauthentik customer portal. Defaults to `false`. Requires the calling workflow to grant `permissions: id-token: write`, and is only usable from contexts the customer portal's OIDC trust recognizes (primarily goauthentik's own repos/CI).
 - `enterprise_license_users_internal`: Number of internal users to request for the enterprise license. Defaults to `1`.

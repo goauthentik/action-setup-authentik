@@ -30418,6 +30418,20 @@ function getInput(name, options) {
     return val.trim();
 }
 /**
+ * Gets the values of an multiline input.  Each value is also trimmed.
+ *
+ * @param     name     name of the input to get
+ * @param     options  optional. See InputOptions.
+ * @returns   string[]
+ *
+ */
+function getMultilineInput(name, options) {
+    const inputs = getInput(name)
+        .split('\n')
+        .filter(x => x !== '');
+    return inputs.map(input => input.trim());
+}
+/**
  * Gets the input value of the boolean type in the YAML 1.2 "core schema" specification.
  * Support boolean input list: `true | True | TRUE | false | False | FALSE` .
  * The return value is also in boolean type.
@@ -30652,5 +30666,5 @@ class ComposeCommand {
     }
 }
 
-export { BearerCredentialHandler as B, ComposeCommand as C, HttpCodes as H, getInput as a, getBooleanInput as b, getIDToken as c, debug as d, exec as e, which as f, group as g, info as h, isDebug as i, HttpClientError as j, HttpClient as k, error as l, mkdirP as m, setOutput as n, saveState as o, setFailed as p, getState as q, rmRF as r, setSecret as s, warning as w };
-//# sourceMappingURL=dockerCompose-D6bavCDu.js.map
+export { BearerCredentialHandler as B, ComposeCommand as C, HttpCodes as H, getInput as a, getBooleanInput as b, getMultilineInput as c, getIDToken as d, debug as e, exec as f, group as g, which as h, isDebug as i, info as j, HttpClientError as k, HttpClient as l, mkdirP as m, error as n, setOutput as o, saveState as p, setFailed as q, rmRF as r, setSecret as s, getState as t, warning as w };
+//# sourceMappingURL=dockerCompose-hnffZTPh.js.map
