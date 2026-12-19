@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { parseEnvLine, splitImageReference } from "../src/setup.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseEnvLine, resolveVersion, splitImageReference } from "../src/setup.js";
 
 describe("parseEnvLine", () => {
   it("splits on the first equals sign", () => {
@@ -35,5 +35,35 @@ describe("splitImageReference", () => {
       image: "127.0.0.1:5000/server",
       tag: "e2e",
     });
+  });
+});
+
+describe("resolveVersion", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const stubIndex = () =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          families: [
+            { family: "2026.11", version: "2026.11.0" },
+            { family: "2026.8", version: "2026.8.7" },
+          ],
+        }),
+      ),
+    );
+
+  it("picks stable and oldstable from the index", async () => {
+    stubIndex();
+    expect(await resolveVersion(0)).toBe("2026.11.0");
+    expect(await resolveVersion(1)).toBe("2026.8.7");
+  });
+
+  it("fails when the family is missing", async () => {
+    stubIndex();
+    await expect(resolveVersion(2)).rejects.toThrow("no family at position 2");
   });
 });

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import fs__default from 'node:fs';
 import * as path$1 from 'node:path';
-import { g as group, w as warning, a as getInput, b as getBooleanInput, c as getMultilineInput, d as getIDToken, s as setSecret, e as debug, i as isDebug, C as ComposeCommand, m as mkdirP, f as exec, h as which, j as info, H as HttpCodes, k as HttpClientError, l as HttpClient, B as BearerCredentialHandler, r as rmRF, n as error, o as setOutput, p as saveState, q as setFailed } from './dockerCompose-hnffZTPh.js';
+import { g as group, w as warning, a as getInput, b as getBooleanInput, c as getMultilineInput, d as getIDToken, s as setSecret, e as debug, i as isDebug, C as ComposeCommand, f as info, m as mkdirP, h as exec, j as which, H as HttpCodes, k as HttpClientError, l as HttpClient, B as BearerCredentialHandler, r as rmRF, n as error, o as setOutput, p as saveState, q as setFailed } from './dockerCompose-B_3NMXrU.js';
 import * as crypto from 'node:crypto';
 import { createHmac } from 'node:crypto';
 import * as path$2 from 'path';
@@ -211,6 +211,9 @@ function generateSecret(bytes) {
 }
 
 const COMPOSE_URL = "https://goauthentik.io/compose.yml";
+const VERSION_INDEX_URL = "https://version.goauthentik.io/versions/authentik/index.json";
+// Position in the index's families list, newest family first.
+const VERSION_KEYWORDS = { stable: 0, oldstable: 1 };
 function prepare(inputs, envFile) {
     const pgPass = generateSecret(32);
     const secretKey = generateSecret(40);
@@ -244,7 +247,10 @@ async function configure(inputs, envFile, composeFilePath) {
         const imageBase = image.replaceAll("server", "");
         envFile.set("AUTHENTIK_OUTPOSTS__DOCKER_IMAGE_BASE", `${imageBase}-%(type)s:gh-%(build_hash)s`);
     }
-    else if (inputs.version !== "stable") {
+    else if (Object.hasOwn(VERSION_KEYWORDS, inputs.version)) {
+        envFile.set("AUTHENTIK_TAG", await resolveVersion(VERSION_KEYWORDS[inputs.version]));
+    }
+    else {
         envFile.set("AUTHENTIK_TAG", inputs.version);
     }
     for (const line of inputs.env) {
@@ -257,6 +263,22 @@ async function configure(inputs, envFile, composeFilePath) {
     }
     fs.writeFileSync(composeFilePath, await resp.text());
     return new ComposeCommand(envFile.path, [composeFilePath]);
+}
+/**
+ * Latest patch of the family at `index` in the version index (0 = stable, 1 = oldstable).
+ */
+async function resolveVersion(index) {
+    const resp = await fetch(VERSION_INDEX_URL);
+    if (!resp.ok) {
+        throw new Error(`Failed to fetch version index from ${VERSION_INDEX_URL}: ${resp.status}`);
+    }
+    const { families } = (await resp.json());
+    const version = families[index]?.version;
+    if (!version) {
+        throw new Error(`Version index has no family at position ${index}`);
+    }
+    info(`Resolved authentik version ${version}`);
+    return version;
 }
 /**
  * Split `image:tag` on the last colon, so a registry port stays part of the image.

@@ -5,6 +5,9 @@ import { ComposeCommand } from "./dockerCompose.js";
 import { EnvFile, generateSecret } from "./env.js";
 
 const COMPOSE_URL = "https://goauthentik.io/compose.yml";
+const VERSION_INDEX_URL = "https://version.goauthentik.io/versions/authentik/index.json";
+// Position in the index's families list, newest family first.
+const VERSION_KEYWORDS: Record<string, number> = { stable: 0, oldstable: 1 };
 
 export interface PrepareResult {
   adminToken: string;
@@ -55,7 +58,9 @@ export async function configure(
     envFile.set("AUTHENTIK_TAG", tag);
     const imageBase = image.replaceAll("server", "");
     envFile.set("AUTHENTIK_OUTPOSTS__DOCKER_IMAGE_BASE", `${imageBase}-%(type)s:gh-%(build_hash)s`);
-  } else if (inputs.version !== "stable") {
+  } else if (Object.hasOwn(VERSION_KEYWORDS, inputs.version)) {
+    envFile.set("AUTHENTIK_TAG", await resolveVersion(VERSION_KEYWORDS[inputs.version]));
+  } else {
     envFile.set("AUTHENTIK_TAG", inputs.version);
   }
 
@@ -71,6 +76,23 @@ export async function configure(
   fs.writeFileSync(composeFilePath, await resp.text());
 
   return new ComposeCommand(envFile.path, [composeFilePath]);
+}
+
+/**
+ * Latest patch of the family at `index` in the version index (0 = stable, 1 = oldstable).
+ */
+export async function resolveVersion(index: number): Promise<string> {
+  const resp = await fetch(VERSION_INDEX_URL);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch version index from ${VERSION_INDEX_URL}: ${resp.status}`);
+  }
+  const { families } = (await resp.json()) as { families: { version: string }[] };
+  const version = families[index]?.version;
+  if (!version) {
+    throw new Error(`Version index has no family at position ${index}`);
+  }
+  core.info(`Resolved authentik version ${version}`);
+  return version;
 }
 
 /**
