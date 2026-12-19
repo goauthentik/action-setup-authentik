@@ -2,7 +2,7 @@ name: "authentik Setup"
 description: "Sets up an authentik test environment"
 inputs:
   version:
-    description: "stable/beta or any other version tag"
+    description: "stable/oldstable/beta or any other version tag"
     required: false
     default: "stable"
   sentry_env:
